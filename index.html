@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Psychedelic Visual Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #111;
+            color: #fff;
+            overflow-x: hidden;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .canvas-container {
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            position: relative;
+        }
+        
+        canvas {
+            display: block;
+            background: #000;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            max-width: 960px;
+            height: 540px;
+            cursor: pointer;
+        }
+        
+        .fullscreen-notice {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+        }
+        
+        .canvas-container:hover .fullscreen-notice {
+            opacity: 1;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(30, 30, 30, 0.8);
+            border-radius: 10px;
+            width: 100%;
+            max-width: 960px;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #ccc;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #333;
+            border-radius: 3px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #9b30ff;
+            cursor: pointer;
+        }
+        
+        input[type="color"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 40px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        
+        input[type="color"]::-webkit-color-swatch {
+            border-radius: 5px;
+            border: 2px solid #444;
+        }
+        
+        .animation-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        
+        .animation-btn {
+            padding: 10px 20px;
+            background: #222;
+            border: 2px solid #333;
+            color: #ccc;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .animation-btn.active {
+            background: #9b30ff;
+            color: white;
+            border-color: #bf3eff;
+        }
+        
+        .animation-btn:hover {
+            background: #333;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #9b30ff;
+            font-size: 2.5em;
+            text-shadow: 0 0 10px rgba(155, 48, 255, 0.7);
+        }
+        
+        /* Fullscreen styles */
+        body.fullscreen {
+            padding: 0;
+            overflow: hidden;
+        }
+        
+        body.fullscreen .container {
+            max-width: 100%;
+            width: 100%;
+            height: 100vh;
+            justify-content: center;
+        }
+        
+        body.fullscreen .canvas-container {
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        body.fullscreen canvas {
+            max-width: 100vw;
+            max-height: 100vh;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        body.fullscreen .controls,
+        body.fullscreen .animation-selector,
+        body.fullscreen h1 {
+            display: none;
+        }
+        
+        .exit-fullscreen {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 24px;
+            cursor: pointer;
+            display: none;
+        }
+        
+        body.fullscreen .exit-fullscreen {
+            display: block;
+        }
+        
+        @media (max-width: 1000px) {
+            canvas {
+                max-width: 853px;
+                height: 480px;
+            }
+            
+            .controls {
+                max-width: 853px;
+            }
+        }
+        
+        @media (max-width: 900px) {
+            canvas {
+                max-width: 640px;
+                height: 360px;
+            }
+            
+            .controls {
+                max-width: 640px;
+            }
+        }
+        
+        @media (max-width: 700px) {
+            canvas {
+                max-width: 100%;
+                height: calc(56.25vw);
+            }
+            
+            .controls {
+                max-width: 100%;
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .animation-selector {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .animation-btn {
+                width: 200px;
+            }
+            
+            .fullscreen-notice {
+                display: none;
+            }
+        }
+        
+        /* iPhone 15 Pro Max specific optimization */
+        @media only screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) {
+            body.fullscreen canvas {
+                width: 100vw;
+                height: 100vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Psychedelic Visual Generator</h1>
+        
+        <div class="animation-selector">
+            <button class="animation-btn active" data-animation="1">Swirling Vortex</button>
+            <button class="animation-btn" data-animation="2">Pulsing Waves</button>
+            <button class="animation-btn" data-animation="3">Fractal Patterns</button>
+        </div>
+        
+        <div class="canvas-container">
+            <canvas id="psychedelicCanvas"></canvas>
+            <div class="fullscreen-notice">Double-click or double-tap for fullscreen</div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="size">Size</label>
+                <input type="range" id="size" min="0.1" max="2" step="0.1" value="1">
+            </div>
+            
+            <div class="control-group">
+                <label for="complexity">Complexity (Population)</label>
+                <input type="range" id="complexity" min="1" max="100" step="1" value="50">
+            </div>
+            
+            <div class="control-group">
+                <label for="speed">Speed</label>
+                <input type="range" id="speed" min="0.1" max="5" step="0.1" value="1">
+            </div>
+            
+            <div class="control-group">
+                <label for="sharpness">Sharpness</label>
+                <input type="range" id="sharpness" min="0.1" max="3" step="0.1" value="1">
+            </div>
+            
+            <div class="control-group">
+                <label for="vibrance">Vibrance</label>
+                <input type="range" id="vibrance" min="0.1" max="2" step="0.1" value="1">
+            </div>
+            
+            <div class="control-group">
+                <label for="color1">Color 1 (Purple)</label>
+                <input type="color" id="color1" value="#9b30ff">
+            </div>
+            
+            <div class="control-group">
+                <label for="color2">Color 2 (Pink)</label>
+                <input type="color" id="color2" value="#ff00ff">
+            </div>
+        </div>
+    </div>
+    
+    <button class="exit-fullscreen">✕</button>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('psychedelicCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Set canvas size with 16:9 aspect ratio
+        function resizeCanvas() {
+            const container = document.querySelector('.canvas-container');
+            const containerWidth = container.clientWidth;
+            
+            // Calculate dimensions based on 16:9 aspect ratio
+            const aspectRatio = 16/9;
+            let canvasWidth = containerWidth;
+            let canvasHeight = canvasWidth / aspectRatio;
+            
+            // Limit maximum size
+            if (canvasWidth > 960) {
+                canvasWidth = 960;
+                canvasHeight = 540;
+            }
+            
+            canvas.width = canvasWidth;
+            canvas.height = canvasHeight;
+            
+            // For 4K fullscreen mode
+            if (document.body.classList.contains('fullscreen')) {
+                // Use device's full resolution for crisp rendering
+                const pixelRatio = window.devicePixelRatio || 1;
+                canvas.width = window.screen.width * pixelRatio;
+                canvas.height = window.screen.height * pixelRatio;
+                
+                // Scale context to maintain sharpness
+                ctx.scale(pixelRatio, pixelRatio);
+            }
+        }
+        
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        
+        // Animation parameters with default values
+        let params = {
+            animationType: 1,
+            size: 1,
+            complexity: 50,
+            speed: 1,
+            sharpness: 1,
+            vibrance: 1,
+            color1: '#9b30ff',
+            color2: '#ff00ff',
+            time: 0
+        };
+        
+        // Convert hex color to RGB
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : { r: 0, g: 0, b: 0 };
+        }
+        
+        // Get interpolated color between two colors based on position (0 to 1)
+        function getInterpolatedColor(color1, color2, position) {
+            const rgb1 = hexToRgb(color1);
+            const rgb2 = hexToRgb(color2);
+            
+            const r = Math.floor(rgb1.r + (rgb2.r - rgb1.r) * position);
+            const g = Math.floor(rgb1.g + (rgb2.g - rgb1.g) * position);
+            const b = Math.floor(rgb1.b + (rgb2.b - rgb1.b) * position);
+            
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+        
+        // Animation 1: Swirling Vortex
+        function drawVortex() {
+            const centerX = canvas.width / (document.body.classList.contains('fullscreen') ? (window.devicePixelRatio || 1) : 1) / 2;
+            const centerY = canvas.height / (document.body.classList.contains('fullscreen') ? (window.devicePixelRatio || 1) : 1) / 2;
+            const maxRadius = Math.min(canvas.width, canvas.height) / 2 * params.size;
+            
+            for (let i = 0; i < params.complexity * 10; i++) {
+                const angle = (i / params.complexity) * Math.PI * 2 + params.time * 0.5 * params.speed;
+                const radius = (i % 100) / 100 * maxRadius;
+                
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+                
+                const size = (Math.sin(params.time * params.speed + i * 0.1) + 1) * 2 * params.sharpness + 1;
+                
+                const colorPos = (Math.sin(params.time * 0.3 * params.speed + i * 0.01) + 1) / 2;
+                const color = getInterpolatedColor(params.color1, params.color2, colorPos);
+                
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+            }
+        }
+        
+        // Animation 2: Pulsing Waves
+        function drawWaves() {
+            const pixelRatio = document.body.classList.contains('fullscreen') ? (window.devicePixelRatio || 1) : 1;
+            const width = canvas.width / pixelRatio;
+            const height = canvas.height / pixelRatio;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            for (let x = 0; x < width; x += 10) {
+                for (let y = 0; y < height; y += 10) {
+                    const xAngle = x / width * Math.PI * 2;
+                    const yAngle = y / height * Math.PI * 2;
+                    
+                    const angle = xAngle + yAngle + params.time * params.speed;
+                    const sinVal = Math.sin(angle);
+                    
+                    const size = (sinVal + 1) * 3 * params.size * params.sharpness;
+                    
+                    const colorPos = (sinVal + 1) / 2;
+                    const color = getInterpolatedColor(params.color1, params.color2, colorPos);
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, size, 0, Math.PI * 2);
+                    ctx.fillStyle = color;
+                    ctx.fill();
+                }
+            }
+        }
+        
+        // Animation 3: Fractal Patterns
+        function drawFractals() {
+            const pixelRatio = document.body.classList.contains('fullscreen') ? (window.devicePixelRatio || 1) : 1;
+            const centerX = (canvas.width / pixelRatio) / 2;
+            const centerY = (canvas.height / pixelRatio) / 2;
+            const maxSize = Math.min(canvas.width, canvas.height) / 3 * params.size;
+            
+            for (let i = 0; i < params.complexity * 5; i++) {
+                const angle = i * Math.PI * 2 / (params.complexity * 5) + params.time * params.speed;
+                const distance = (i % 50) / 50 * maxSize;
+                
+                const x = centerX + Math.cos(angle) * distance;
+                const y = centerY + Math.sin(angle) * distance;
+                
+                const size = (Math.sin(params.time * params.speed * 2 + i * 0.2) + 1) * 2 * params.sharpness + 1;
+                
+                const branchAngle = angle * 5 + params.time * 2 * params.speed;
+                const branchX = x + Math.cos(branchAngle) * 30;
+                const branchY = y + Math.sin(branchAngle) * 30;
+                
+                const colorPos = (Math.sin(params.time * 0.5 * params.speed + i * 0.05) + 1) / 2;
+                const color = getInterpolatedColor(params.color1, params.color2, colorPos);
+                
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(branchX, branchY);
+                ctx.lineWidth = size;
+                ctx.strokeStyle = color;
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.arc(branchX, branchY, size * 0.7, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+            }
+        }
+        
+        // Main animation loop
+        function animate() {
+            const pixelRatio = document.body.classList.contains('fullscreen') ? (window.devicePixelRatio || 1) : 1;
+            const width = canvas.width / pixelRatio;
+            const height = canvas.height / pixelRatio;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            // Apply global alpha for vibrance control
+            ctx.globalAlpha = params.vibrance;
+            
+            switch(params.animationType) {
+                case 1:
+                    drawVortex();
+                    break;
+                case 2:
+                    drawWaves();
+                    break;
+                case 3:
+                    drawFractals();
+                    break;
+            }
+            
+            params.time += 0.05 * params.speed;
+            
+            requestAnimationFrame(animate);
+        }
+        
+        // Fullscreen functionality
+        function toggleFullscreen() {
+            document.body.classList.toggle('fullscreen');
+            resizeCanvas();
+            
+            // Lock orientation in fullscreen on mobile
+            if (document.body.classList.contains('fullscreen') && screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(err => {
+                    console.log('Orientation lock failed: ', err);
+                });
+            } else if (screen.orientation && screen.orientation.unlock) {
+                screen.orientation.unlock();
+            }
+        }
+        
+        // Double-click/tap event handlers
+        let lastTap = 0;
+        canvas.addEventListener('dblclick', toggleFullscreen);
+        
+        canvas.addEventListener('touchstart', function(e) {
+            const currentTime = new Date().getTime();
+            const tapLength = currentTime - lastTap;
+            
+            if (tapLength < 300 && tapLength > 0) {
+                // Double tap detected
+                e.preventDefault();
+                toggleFullscreen();
+            }
+            
+            lastTap = currentTime;
+        });
+        
+        // Exit fullscreen button
+        document.querySelector('.exit-fullscreen').addEventListener('click', toggleFullscreen);
+        
+        // Set up control listeners
+        document.getElementById('size').addEventListener('input', (e) => {
+            params.size = parseFloat(e.target.value);
+        });
+        
+        document.getElementById('complexity').addEventListener('input', (e) => {
+            params.complexity = parseInt(e.target.value);
+        });
+        
+        document.getElementById('speed').addEventListener('input', (e) => {
+            params.speed = parseFloat(e.target.value);
+        });
+        
+        document.getElementById('sharpness').addEventListener('input', (e) => {
+            params.sharpness = parseFloat(e.target.value);
+        });
+        
+        document.getElementById('vibrance').addEventListener('input', (e) => {
+            params.vibrance = parseFloat(e.target.value);
+        });
+        
+        document.getElementById('color1').addEventListener('input', (e) => {
+            params.color1 = e.target.value;
+        });
+        
+        document.getElementById('color2').addEventListener('input', (e) => {
+            params.color2 = e.target.value;
+        });
+        
+        // Animation selection
+        document.querySelectorAll('.animation-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                document.querySelectorAll('.animation-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                button.classList.add('active');
+                params.animationType = parseInt(button.getAttribute('data-animation'));
+            });
+        });
+        
+        // Start the animation
+        animate();
+    </script>
+</body>
+</html>
